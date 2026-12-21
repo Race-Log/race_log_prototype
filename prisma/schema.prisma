@@ -1,0 +1,147 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  coach
+  athlete
+}
+
+model User {
+  id       String          @id @default(cuid())
+  login    String          @unique
+  password String
+  name     String
+  demo     Boolean         @default(false)
+  role     Role
+  sessions Session[]
+  groups   TrainingGroup[]
+  profile  AthleteProfile?
+  results  Performance[]
+}
+
+model Session {
+  hash    String   @id
+  userId  String
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expires DateTime
+
+  @@index([expires])
+}
+
+model Attempt {
+  key     String   @id
+  count   Int
+  expires DateTime
+}
+
+model TrainingGroup {
+  id          String            @id @default(cuid())
+  name        String
+  description String            @default("")
+  ownerId     String
+  owner       User              @relation(fields: [ownerId], references: [id])
+  members     GroupMembership[]
+
+  @@index([ownerId])
+}
+
+model AthleteProfile {
+  id          String           @id @default(cuid())
+  userId      String?          @unique
+  user        User?            @relation(fields: [userId], references: [id])
+  name        String
+  sex         String?
+  birth       Int?
+  main        Int
+  discipline  Discipline       @relation(fields: [main], references: [id])
+  membership  GroupMembership?
+  results     Performance[]
+  invitations Invitation[]
+}
+
+model GroupMembership {
+  athleteId String         @id
+  athlete   AthleteProfile @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  groupId   String
+  group     TrainingGroup  @relation(fields: [groupId], references: [id])
+  active    Boolean        @default(true)
+
+  @@index([groupId, active])
+}
+
+model Invitation {
+  token     String         @id
+  athleteId String
+  athlete   AthleteProfile @relation(fields: [athleteId], references: [id], onDelete: Cascade)
+  expires   DateTime
+  used      Boolean        @default(false)
+  revoked   Boolean        @default(false)
+
+  @@index([athleteId])
+}
+
+model Discipline {
+  id        Int              @id
+  name      String           @unique
+  athletes  AthleteProfile[]
+  results   Performance[]
+  standards RankStandard[]
+}
+
+model Performance {
+  id         String         @id @default(cuid())
+  athleteId  String
+  athlete    AthleteProfile @relation(fields: [athleteId], references: [id])
+  authorId   String
+  author     User           @relation(fields: [authorId], references: [id])
+  date       DateTime       @db.Date
+  created    DateTime       @default(now())
+  event      String
+  distance   Int
+  discipline Discipline     @relation(fields: [distance], references: [id])
+  time       Int
+  place      Int?
+  city       String?
+  venue      String?
+  weather    String?
+  category   String?
+  note       String?
+  timing     String?
+  wind       Decimal?       @db.Decimal(4, 1)
+
+  @@index([athleteId, distance, date])
+  @@index([athleteId, date])
+  @@index([date])
+}
+
+model RankStandardVersion {
+  id        String         @id
+  source    String
+  start     DateTime       @db.Date
+  end       DateTime       @db.Date
+  standards RankStandard[]
+}
+
+model RankStandard {
+  id         Int                 @id @default(autoincrement())
+  versionId  String
+  version    RankStandardVersion @relation(fields: [versionId], references: [id])
+  distance   Int
+  discipline Discipline          @relation(fields: [distance], references: [id])
+  sex        String
+  venue      String
+  timing     String
+  minAge     Int
+  maxAge     Int
+  maxWind    Int?
+  level      Int
+  time       Int
+
+  @@unique([versionId, distance, sex, venue, timing, level])
+}

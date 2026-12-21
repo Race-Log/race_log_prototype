@@ -1,0 +1,12 @@
+.git
+.idea
+.agents
+.aws
+.codex
+.next
+.env*
+node_modules
+test-results
+backups
+screenshots
+*.tsbuildinfo

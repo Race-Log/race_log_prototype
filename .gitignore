@@ -1,10 +1,9 @@
-.DS_Store
-__pycache__/
-.pytest_cache/
-.venv/
-*.pyc
-
 node_modules/
-dist/
-
+.next/
+.env
 .idea/
+*.tsbuildinfo
+test-results/
+playwright-report/
+backups/
+next-env.d.ts

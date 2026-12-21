@@ -1,0 +1,39 @@
+name: race-journal
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: journal
+      POSTGRES_DB: journal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-journal_local}
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U journal -d journal -h 127.0.0.1"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  app:
+    build: .
+    environment:
+      TZ: ${TZ:-Asia/Novosibirsk}
+      DATABASE_URL: postgresql://journal:${POSTGRES_PASSWORD:-journal_local}@db:5432/journal
+      DEMO_MODE: ${DEMO_MODE:-true}
+      SECURE_COOKIE: ${SECURE_COOKIE:-false}
+    ports:
+      - "3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(+!r.ok))"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+volumes:
+  data:
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${JOURNAL_SUBNET:-10.233.91.0/24}
